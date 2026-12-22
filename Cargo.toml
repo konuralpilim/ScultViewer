@@ -1,0 +1,65 @@
+[workspace]
+members = ["shell"]
+# Plain `cargo build` makes both the viewer and the Explorer add-in.
+default-members = [".", "shell"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+# sculta is GPL-3.0-or-later and is linked statically, so the viewer is too.
+license = "GPL-3.0-or-later"
+repository = "https://github.com/konuralpilim/ScultViewer"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+
+[package]
+name = "sculta-view"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Low-footprint Windows 3D model viewer built on the sculta engine: one window per model, rotate, zoom, close."
+publish = false
+
+[features]
+# Opening .sculta scripts links sculta's whole modeling kernel (booleans, bevels, sweeps...),
+# which is most of the size. `--no-default-features` builds a viewer for mesh files only.
+default = ["scripts"]
+scripts = ["dep:sculta-lang"]
+
+[dependencies]
+# Pinned to the commit this viewer was built and measured against.
+sculta-core = { git = "https://github.com/wrong-nebula/sculta", rev = "9a2e4cae299dc2794b34b282cd5c72e62dec73b4" }
+sculta-lang = { git = "https://github.com/wrong-nebula/sculta", rev = "9a2e4cae299dc2794b34b282cd5c72e62dec73b4", optional = true }
+# sculta's renderer hands back PNG bytes; this inflates them for display.
+miniz_oxide = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[lints]
+workspace = true
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
